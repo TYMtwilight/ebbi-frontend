@@ -56,3 +56,11 @@ public/
 - 本文：変更項目を箇条書き。1項目1行、最大3項目。3項目に収まらなければコミットを分ける。変更が1つなら本文は省略可
 - 理由・経緯は書かない。作業IDはブランチ名に入れ、コミットメッセージには入れない
 - 長文、英語の見出し、絵文字は使わない
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
