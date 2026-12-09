@@ -9,5 +9,6 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     env: { TZ: "Asia/Tokyo" },
+    include: ["__tests__/**/*.test.{ts,tsx}"],
   },
 });
