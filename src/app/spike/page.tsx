@@ -4,7 +4,6 @@ import path from "node:path";
 export default async function SpikePage() {
   const filePath = path.join(
     process.cwd(),
-    "public",
     "note-files",
     "spring",
     "data",
