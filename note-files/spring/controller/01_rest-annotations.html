@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RESTコントローラーの主要アノテーション</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+<style>
+  :root {
+    --bg: #f5f3ff;
+    --surface: #ffffff;
+    --fg: #221d3d;
+    --muted: #6b6580;
+    --border: #e6e1fa;
+    --code-bg: #1e1b2e;
+    --code-fg: #e6e1fa;
+    --accent-1: #7c3aed;
+    --accent-2: #ec4899;
+    --accent-3: #06b6d4;
+    --accent-4: #f59e0b;
+    --shadow: 0 8px 24px rgba(124, 58, 237, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14111f;
+      --surface: #1c1830;
+      --fg: #efe9ff;
+      --muted: #a79fc4;
+      --border: #322b4e;
+      --code-bg: #0f0c1a;
+      --code-fg: #e6e1fa;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1rem 5rem;
+    background:
+      radial-gradient(circle at 15% -10%, rgba(124,58,237,0.15), transparent 40%),
+      radial-gradient(circle at 100% 0%, rgba(6,182,212,0.12), transparent 35%),
+      var(--bg);
+    color: var(--fg);
+    font-family: "Zen Maru Gothic", -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+    line-height: 1.75;
+  }
+  main { max-width: 780px; margin: 0 auto; }
+
+  .hero {
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    border-radius: 20px;
+    padding: 2rem 1.75rem;
+    color: #fff;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  h1 { font-size: 1.9rem; font-weight: 900; margin: 0 0 0.75rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .meta li { background: rgba(255,255,255,0.18); padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.85rem; font-weight: 500; }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem 1.75rem;
+    margin-top: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  section h2 { display: flex; align-items: center; gap: 0.55rem; font-size: 1.15rem; font-weight: 700; margin: 0 0 1rem; }
+  .icon { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 10px; font-size: 1.05rem; flex-shrink: 0; }
+  .sec-overview .icon  { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); }
+  .sec-usecase .icon   { background: linear-gradient(135deg, var(--accent-3), #22d3ee); }
+  .sec-code .icon      { background: linear-gradient(135deg, #312e81, #1e1b2e); }
+  .sec-reference .icon { background: linear-gradient(135deg, #10b981, #06b6d4); }
+
+  h3 { font-size: 1rem; font-weight: 700; margin-top: 1.25rem; }
+  p, li { color: var(--fg); }
+  ul, ol { padding-left: 1.3rem; margin: 0.5rem 0; }
+  li { margin: 0.3rem 0; }
+  .walkthrough li { margin: 1rem 0; }
+  .walkthrough .snippet { background: var(--code-bg); border-radius: 8px; padding: 0.5rem 0.85rem; margin: 0.3rem 0 0.45rem; overflow-x: auto; }
+  .walkthrough .snippet code { background: transparent; color: var(--code-fg); padding: 0; font-size: 0.85rem; }
+  .walkthrough p { margin: 0; }
+  .walkthrough .param-list { margin: 0.35rem 0; }
+  .walkthrough .param-list li { margin: 0.2rem 0; }
+
+  .editor { background: var(--code-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,0.25); }
+  .editor-bar { display: flex; gap: 0.4rem; padding: 0.65rem 0.85rem; background: rgba(255,255,255,0.05); }
+  .editor-bar span { width: 0.65rem; height: 0.65rem; border-radius: 50%; display: inline-block; }
+  .editor-bar span:nth-child(1) { background: #ff5f57; }
+  .editor-bar span:nth-child(2) { background: #febc2e; }
+  .editor-bar span:nth-child(3) { background: #28c840; }
+  .editor-bar { align-items: center; }
+  .editor-bar .editor-label { margin-left: auto; width: auto; height: auto; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.6rem; border-radius: 999px; font-family: "Zen Maru Gothic", sans-serif; background: rgba(255, 255, 255, 0.12); color: #e6e1fa; }
+  .editor + .editor { margin-top: 0.75rem; }
+  pre { margin: 0; padding: 1.1rem 1.25rem; overflow-x: auto; }
+  code { font-family: "Fira Code", "SFMono-Regular", Consolas, monospace; font-size: 0.88rem; color: var(--code-fg); }
+  pre[class*="language-"], pre[class*="language-"] > code { background: transparent; text-shadow: none; }
+  pre[class*="language-"] { margin: 0; padding: 1.1rem 1.25rem; }
+  code[class*="language-"] { font-family: "Fira Code", "SFMono-Regular", Consolas, monospace; font-size: 0.88rem; }
+  p code, li code, td code, th code, h3 code { background: var(--border); color: var(--fg); padding: 0.15em 0.4em; border-radius: 5px; font-family: "Fira Code", monospace; font-size: 0.85em; }
+
+  table { border-collapse: collapse; width: 100%; margin: 0.75rem 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--border); padding: 0.5rem 0.75rem; text-align: left; }
+  th { background: var(--bg); }
+
+  a { color: var(--accent-1); font-weight: 500; text-decoration: none; border-bottom: 1px solid transparent; }
+  a:hover { border-bottom-color: currentColor; }
+
+  .fp-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 1rem 0 0.5rem; }
+  .fp-card { border: 1px solid var(--border); border-left: 4px solid var(--accent-3); border-radius: 12px; padding: 0.9rem 1.1rem; background: var(--bg); }
+  .fp-card p { margin: 0.4rem 0; font-size: 0.92rem; }
+  .fp-card .fp-title { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; }
+  .fp-codes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.6rem 0; }
+  .fp-codes code { background: var(--code-bg); color: var(--code-fg); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.8rem; }
+  .fp-eq { font-weight: 700; color: var(--muted); }
+  .fp-card .fp-warn { background: rgba(245, 158, 11, 0.12); border-radius: 8px; padding: 0.45rem 0.7rem; font-size: 0.88rem; }
+  .fp-card table { background: var(--surface); margin: 0.6rem 0 0.2rem; font-size: 0.85rem; }
+  .fp-card th, .fp-card td { white-space: nowrap; }
+  .fp-choice { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-top: 0.3rem; }
+  .fp-option { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.9rem; }
+  .fp-card .fp-option p { margin: 0; }
+  .fp-card .fp-when { font-size: 0.82rem; color: var(--muted); }
+  .fp-card .fp-pick { font-weight: 700; margin: 0.25rem 0; color: var(--accent-1); }
+  .fp-card .fp-why { font-size: 0.85rem; margin-top: 0.25rem; }
+  @media (max-width: 560px) { .fp-choice { grid-template-columns: 1fr; } .fp-card table { display: block; overflow-x: auto; } }
+  .guide-title { font-weight: 700; margin: 1.5rem 0 0.75rem; }
+  .guide-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .guide-card { border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1rem; background: var(--bg); border-left: 4px solid var(--accent-color); }
+  .guide-card:nth-child(1) { --accent-color: var(--accent-1); }
+  .guide-card:nth-child(2) { --accent-color: var(--accent-3); }
+  .guide-card:nth-child(3) { --accent-color: var(--accent-4); }
+  .guide-card .q { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.5rem; }
+  .guide-card .a { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; margin: 0 0 0.5rem; }
+  .guide-card .a code { font-weight: 500; }
+  .guide-card .arrow { color: var(--accent-color); }
+  .guide-card .req { margin: 0; }
+  .guide-card .req code { background: var(--border); }
+
+</style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <h1>RESTコントローラーの主要アノテーション</h1>
+    <ul class="meta">
+      <li>📅 作成日: 2026-09-21</li>
+      <li>🔄 更新日: 2026-10-03</li>
+    </ul>
+  </header>
+
+
+  <section class="sec-overview">
+    <h2><span class="icon">🎯</span>概要</h2>
+    <p><code>@RestController</code>を中心に、パスの切り方(<code>@RequestMapping</code>)、HTTPメソッドの振り分け(<code>@GetMapping</code>/<code>@PostMapping</code>)、パラメータの受け取り方(<code>@PathVariable</code>/<code>@RequestParam</code>/<code>@RequestBody</code>)の役割分担を整理する。</p>
+
+    <h3><code>@RestController</code></h3>
+    <p><code>@Controller</code> + <code>@ResponseBody</code> の合成。戻り値を自動的にJSONへシリアライズしてレスポンスボディに書き込む。画面(View)を返さないAPI専用コントローラーであることを明示する。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">@RestController
+public class ProductController { ... }</code></pre>
+    </div>
+
+    <h3><code>@RequestMapping("/api/products")</code></h3>
+    <p>クラスに付けることで、そのコントローラー内の全エンドポイントに共通のベースパスを設定する。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">@RequestMapping("/api/products")
+public class ProductController { ... }</code></pre>
+    </div>
+
+    <h3><code>@GetMapping</code> / <code>@PostMapping</code></h3>
+    <p><code>@RequestMapping(method = ...)</code>の短縮形。HTTPメソッドごとにハンドラメソッドを分ける。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">@GetMapping("/{id}")
+public ResponseEntity&lt;ProductResponse&gt; getById(...) { ... }
+
+@PostMapping
+public ResponseEntity&lt;ProductResponse&gt; create(...) { ... }</code></pre>
+    </div>
+
+    <h3><code>@PathVariable</code></h3>
+    <p>URLパスの一部(<code>/products/42</code>の<code>42</code>)を受け取る。リソースを一意に識別するIDなど、「そのURL自体の一部」を表す値に使う。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">// GET /api/products/42
+@GetMapping("/{id}")
+public ResponseEntity&lt;ProductResponse&gt; getById(@PathVariable Long id) {
+    return ResponseEntity.ok(productService.findById(id));
+}</code></pre>
+    </div>
+
+    <h3><code>@RequestParam</code></h3>
+    <p>クエリパラメータ(<code>?category=book&amp;page=0</code>)を受け取る。検索条件・フィルタ・ページングなど、任意/省略可能な値に使うことが多い。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">// GET /api/products?category=book&amp;page=0
+@GetMapping
+public ResponseEntity&lt;List&lt;ProductResponse&gt;&gt; search(
+        @RequestParam(required = false) String category,
+        @RequestParam(defaultValue = "0") int page) {
+    return ResponseEntity.ok(productService.search(category, page));
+}</code></pre>
+    </div>
+
+    <h3>Formクラスでまとめて受け取る</h3>
+    <p>クエリパラメータが多いときは、1つずつ <code>@RequestParam</code> で受けるかわりに、パラメータをまとめたクラス（Formクラス）で受け取れる。パラメータ名と同じ名前のフィールドに、Springが値を入れてくれる。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span><span class="editor-label">ProductSearchForm.java</span></div>
+      <pre><code class="language-java">@Data
+public class ProductSearchForm {
+    private String category;     // 指定がなければ null
+    private String keyword;      // 指定がなければ null
+    private Integer page = 0;    // 指定がなければ 0
+}</code></pre>
+    </div>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span><span class="editor-label">ProductController.java</span></div>
+      <pre><code class="language-java">// GET /api/products?category=book&amp;keyword=java&amp;page=0
+@GetMapping
+public ResponseEntity&lt;List&lt;ProductResponse&gt;&gt; search(ProductSearchForm form) {
+    return ResponseEntity.ok(productService.search(form));
+}</code></pre>
+    </div>
+    <div class="fp-list">
+      <div class="fp-card">
+        <p class="fp-title">🏷️ アノテーションは付けない</p>
+        <p>引数がFormクラスのようなオブジェクトなら、Springが自動的に <code>@ModelAttribute</code> として扱う。次の2つは同じ意味になる。</p>
+        <div class="fp-codes">
+          <code>search(ProductSearchForm form)</code>
+          <span class="fp-eq">＝</span>
+          <code>search(@ModelAttribute ProductSearchForm form)</code>
+        </div>
+        <p class="fp-warn">⚠️ <code>@RequestBody</code> を付けると、クエリパラメータではなくリクエストボディのJSONを読みにいってしまう。</p>
+      </div>
+
+      <div class="fp-card">
+        <p class="fp-title">🔢 省略されたパラメータは初期値のまま</p>
+        <p>送られてこなかったパラメータのフィールドには値が入らない。<code>@RequestParam</code> の <code>defaultValue</code> のかわりに、フィールドに初期値を書いておく。</p>
+        <table>
+          <tr><th>リクエスト</th><th><code>category</code></th><th><code>keyword</code></th><th><code>page</code></th></tr>
+          <tr><td><code>?category=book</code></td><td><code>"book"</code></td><td><code>null</code></td><td><code>0</code>（初期値）</td></tr>
+          <tr><td><code>?category=book&amp;page=2</code></td><td><code>"book"</code></td><td><code>null</code></td><td><code>2</code></td></tr>
+        </table>
+      </div>
+
+      <div class="fp-card">
+        <p class="fp-title">⚖️ <code>@RequestParam</code> との使い分け</p>
+        <div class="fp-choice">
+          <div class="fp-option">
+            <p class="fp-when">パラメータが1〜2個</p>
+            <p class="fp-pick">→ <code>@RequestParam</code></p>
+            <p class="fp-why">必須・デフォルト値もアノテーションだけで指定できる</p>
+          </div>
+          <div class="fp-option">
+            <p class="fp-when">パラメータが多い・今後増えそう</p>
+            <p class="fp-pick">→ Formクラス</p>
+            <p class="fp-why">Controllerの引数が1つで済み、Serviceにもそのまま渡せる</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3><code>@RequestBody</code></h3>
+    <p>リクエストボディのJSONを、Jacksonを介してJavaオブジェクト(DTO)に変換する。作成・更新系のPOST/PUTでよく使う。</p>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">// POST /api/products
+@PostMapping
+public ResponseEntity&lt;ProductResponse&gt; create(@Valid @RequestBody ProductCreateRequest request) {
+    ProductResponse created = productService.create(request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(created);
+}</code></pre>
+    </div>
+
+    <p class="guide-title">💡 使い分けの目安</p>
+    <div class="guide-list">
+      <div class="guide-card">
+        <p class="q">そのリソースを特定するためのIDか?</p>
+        <p class="a"><span class="arrow">→</span><code>@PathVariable</code></p>
+        <p class="req"><code>GET /api/products/42</code></p>
+      </div>
+      <div class="guide-card">
+        <p class="q">絞り込み・並び替え・省略可能なオプションか?</p>
+        <p class="a"><span class="arrow">→</span><code>@RequestParam</code>（数が多ければFormクラス）</p>
+        <p class="req"><code>GET /api/products?category=book&amp;page=0</code></p>
+      </div>
+      <div class="guide-card">
+        <p class="q">作成・更新するデータ本体か?</p>
+        <p class="a"><span class="arrow">→</span><code>@RequestBody</code></p>
+        <p class="req"><code>POST /api/products</code><br>Body: <code>{ "name": "...", "price": 1200 }</code></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-code">
+    <h2><span class="icon">💻</span>コード</h2>
+    <div class="editor">
+      <div class="editor-bar"><span></span><span></span><span></span></div>
+      <pre><code class="language-java">@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;ProductResponse&gt; getById(@PathVariable Long id) {
+        return ResponseEntity.ok(productService.findById(id));
+    }
+
+    @GetMapping
+    public ResponseEntity&lt;List&lt;ProductResponse&gt;&gt; search(
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok(productService.search(category, page));
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;ProductResponse&gt; create(@Valid @RequestBody ProductCreateRequest request) {
+        ProductResponse created = productService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+}</code></pre>
+    </div>
+
+    <h3>コード解説</h3>
+    <ol class="walkthrough">
+      <li>
+        <pre class="snippet"><code class="language-java">@RestController
+@RequestMapping("/api/products")
+public class ProductController {</code></pre>
+        <p><code>@RestController</code>でこのクラスをREST用のコントローラーとして登録し、各メソッドの戻り値をJSONとしてレスポンスボディに書き込む。<code>@RequestMapping("/api/products")</code>でクラス全体の共通パスを固定し、以降の各メソッドのパスはこれに追加される形になる。</p>
+      </li>
+      <li>
+        <pre class="snippet"><code class="language-java">private final ProductService productService;
+
+public ProductController(ProductService productService) {
+    this.productService = productService;
+}</code></pre>
+        <p>ビジネスロジックを担う<code>ProductService</code>をフィールドとして保持し、コンストラクタインジェクションでSpringに注入してもらう。</p>
+      </li>
+      <li>
+        <pre class="snippet"><code class="language-java">@GetMapping("/{id}")
+public ResponseEntity&lt;ProductResponse&gt; getById(@PathVariable Long id) {
+    return ResponseEntity.ok(productService.findById(id));
+}</code></pre>
+        <p><code>GET /api/products/{id}</code>宛のリクエストを割り当てる。URLパスの<code>{id}</code>部分を<code>@PathVariable</code>で<code>Long id</code>として受け取り、取得したデータをステータス200(OK)とともに返す。</p>
+      </li>
+      <li>
+        <pre class="snippet"><code class="language-java">@GetMapping
+public ResponseEntity&lt;List&lt;ProductResponse&gt;&gt; search(
+        @RequestParam(required = false) String category,
+        @RequestParam(defaultValue = "0") int page) {
+    return ResponseEntity.ok(productService.search(category, page));
+}</code></pre>
+        <p><code>GET /api/products</code>（パスの後ろに何も付かない）へのリクエストを受け取る、検索用のメソッド。クエリパラメータは2つとも省略できる。</p>
+        <ul class="param-list">
+          <li><code>?category=...</code>: <code>required = false</code> なので、省略すると <code>null</code></li>
+          <li><code>?page=...</code>: <code>defaultValue = "0"</code> なので、省略すると <code>0</code></li>
+        </ul>
+        <p>検索結果は一覧（<code>List</code>）にして、<code>200 OK</code> で返す。</p>
+      </li>
+      <li>
+        <pre class="snippet"><code class="language-java">@PostMapping
+public ResponseEntity&lt;ProductResponse&gt; create(@Valid @RequestBody ProductCreateRequest request) {
+    ProductResponse created = productService.create(request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(created);
+}</code></pre>
+        <p><code>POST /api/products</code> へのリクエストを受け取る、新規作成用のメソッド。次の順番で処理が進む。</p>
+        <ol class="param-list">
+          <li><code>@RequestBody</code>: リクエストボディのJSONを <code>ProductCreateRequest</code> に変換する</li>
+          <li><code>@Valid</code>: 中身が入力ルールに合っているかチェックする（合っていなければ、ここで <code>400 Bad Request</code>）</li>
+          <li><code>productService.create(request)</code>: 登録処理は Service に任せる</li>
+          <li>作成した商品を、<code>201 Created</code> で返す</li>
+        </ol>
+      </li>
+    </ol>
+  </section>
+
+  <section class="sec-reference">
+    <h2><span class="icon">📚</span>参考</h2>
+    <ul>
+      <li><a href="01_rest-annotations-shakyo.html">写経用コード（起動して curl で試せる完全版）</a></li>
+      <li><a href="https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html">Spring Framework: Annotated Controllers</a></li>
+    </ul>
+  </section>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+<script>
+  Prism.plugins.autoloader.languages_path = "https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/";
+</script>
+</body>
+</html>
