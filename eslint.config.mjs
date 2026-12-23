@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".github/modernize/**",
   ]),
   prettier, // 見た目のルールをオフにする。必ず最後に置く
 ]);

@@ -1,6 +1,9 @@
-// データ取得関数。今はダミーデータ（src/mocks/）を返す。
+// データ取得関数。今はダミーデータ（src/mocks/）を返す。ノートのHTMLだけは note-files/ から読む。
 // 画面が値を書き換えてもダミーデータが変わらないよう、コピーを返す。
 
+import { readFile } from "fs/promises";
+import path from "path";
+import { prepareNoteHtml } from "@/lib/noteHtml";
 import { ALL_NOTES } from "@/mocks/allNotes";
 import { NOTE_DETAILS } from "@/mocks/noteDetails";
 import { NOTE_STATUSES } from "@/mocks/noteStatuses";
@@ -19,10 +22,36 @@ export async function getTodayNotes(): Promise<TodayNote[]> {
   return structuredClone(TODAY_NOTES);
 }
 
-/** ノート詳細（HTMLとボタンの状態）を返す。idのノートが存在しなければ null。 */
+/**
+ * ノート詳細（HTMLとボタンの状態）を返す。idのノートが存在しなければ null。
+ * HTMLは note-files/ から読み、prepareNoteHtml で加工して入れる。
+ * 次のときはエラーを投げる（ダミーデータの不整合のため）
+ * - 復習ステータスがない
+ * - 復習ステータスの folder と fileName が、note-files/ の外を指している
+ * - HTMLファイルが見つからない
+ */
 export async function getNoteById(id: number): Promise<NoteDetail | null> {
   const note = NOTE_DETAILS.find((n) => n.id === id);
-  return note ? structuredClone(note) : null;
+  if (!note) {
+    return null;
+  }
+  const status = NOTE_STATUSES.find((s) => s.id === id);
+  if (!status) {
+    throw new Error(`ID ${id} のノートの復習ステータスがありません`);
+  }
+  const notesDir = path.join(process.cwd(), "note-files");
+  const filePath = path.join(
+    notesDir,
+    status.folder,
+    `${status.fileName}.html`,
+  );
+  // path.join は ../ を処理するので、folder や fileName に ../ が入っていると note-files/ の外を指せてしまう
+  // 区切り文字（path.sep）まで付けて比べるのは、note-files-old のような別のフォルダを外と見なすため
+  if (!filePath.startsWith(notesDir + path.sep)) {
+    throw new Error(`ID ${id} のノートのファイルの場所が note-files/ の外です`);
+  }
+  const html = await readFile(filePath, "utf-8");
+  return { ...structuredClone(note), html: prepareNoteHtml(html) };
 }
 
 /** 復習ステータスを返す。idのノートが存在しなければ null。 */

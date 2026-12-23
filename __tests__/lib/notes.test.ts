@@ -1,6 +1,7 @@
 // 本物のダミーデータでテストする。
-// 0件のときと、IDと配列の順番がずれているときは notes.other-data.test.ts で確かめる。
+// 0件のとき、IDと配列の順番がずれているとき、データに不整合があるときは notes.other-data.test.ts で確かめる。
 import { describe, it, expect } from "vitest";
+import * as cheerio from "cheerio";
 import {
   getTodayNotes,
   getNoteById,
@@ -43,7 +44,6 @@ describe("getTodayNotes", () => {
 });
 
 describe("getNoteById", () => {
-  // html の中身は確かめない（ノートのHTMLを読み込む関数を作るときにテストを書き足す）
   it.each([
     [3, "completed"],
     [8, "due"],
@@ -52,6 +52,50 @@ describe("getNoteById", () => {
     "存在するID %j で、そのIDのノート詳細（ボタンの状態 %j）を返す",
     async (id, reviewState) => {
       expect(await getNoteById(id)).toMatchObject({ id, reviewState });
+    },
+  );
+
+  // 11 は本文に &lt;script を含むノート、10 は Prism のプラグインを3つ読むノート
+  // 3つとも、元のHTMLに <a href> がある（3つ目の値は、そのリンクの文字）。
+  // 1 はほかのノートへの相対リンクも含む
+  it.each([
+    [
+      1,
+      "<h1>ESLint と Prettier の役割分担</h1>",
+      "prettier-plugin-tailwindcss",
+    ],
+    [
+      10,
+      "<h1>Day 01: テストコードの解剖図 ― Given / When / Then</h1>",
+      "JUnit 5 User Guide: Writing Tests",
+    ],
+    [11, "<h1>iframeのsandbox属性</h1>", "MDN「iframe 要素」"],
+  ])(
+    "ID %j で、html にノートの本文と高さのスクリプトが入り、Prism以外の <script> とリンクはない",
+    async (id, heading, linkText) => {
+      const note = await getNoteById(id);
+      expect(note).not.toBeNull();
+      const $ = cheerio.load(note!.html);
+
+      expect(note!.html).toContain(heading);
+      // リンクは <span> になり、文字だけが残る（<link> の href は CSS などを読む場所で、リンクではないので除く）
+      expect($("a, [href]:not(link)")).toHaveLength(0);
+      expect(
+        $("span")
+          .toArray()
+          .some((el) => $(el).text() === linkText),
+      ).toBe(true);
+      expect($("script:not([src])")).toHaveLength(0);
+      // 最後が高さのスクリプトで、それより前はすべて Prism
+      const srcs = $("script")
+        .toArray()
+        .map((el) => $(el).attr("src"));
+      expect(srcs.at(-1)).toBe("/note-height.js");
+      for (const src of srcs.slice(0, -1)) {
+        expect(src).toMatch(
+          /^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/prism\//,
+        );
+      }
     },
   );
 
