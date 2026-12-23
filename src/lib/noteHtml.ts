@@ -32,6 +32,20 @@ const REMOVED_ATTRIBUTES = new Set([
 const NAME_REMOVED_TAGS = new Set(["img", "form"]);
 
 /**
+ * href を消すタグ（リンク）。クリックすると iframe の中が別のページに切り替わり、ノートが見えなくなるため。
+ * 中の文字は消さない（HTML の <a> は、タグを LINK_REPLACEMENT_TAG に変える）。
+ * SVG の <a> の xlink:href も、cheerio では名前が href の属性になるので、一緒に消える
+ */
+const LINK_TAGS = new Set(["a", "area"]);
+
+/**
+ * HTML の <a> は、href を消したうえで <span> に変える。
+ * ノートの CSS は a { color } や a:hover { 下線 } でリンクの見た目を付けているので、
+ * <a> のままだと、押せそうに見えるのに押しても何も起きない
+ */
+const LINK_REPLACEMENT_TAG = "span";
+
+/**
  * ノートの高さを、iframe を置いたノート詳細画面に知らせるスクリプトのURL。
  * ファイルは public/note-height.js（public/ の中身は / から読み込める）
  */
@@ -111,7 +125,8 @@ function isJavaScriptUrl(value: string): boolean {
  * - Prism がスクリプトを読み込むのに使う属性（REMOVED_ATTRIBUTES）と、img と form の name を消す
  * - REMOVED_TAGS のタグと、ページを切り替える `<meta http-equiv="refresh">` を消す
  * - onclick などの on〜 属性を消す
- * - 値が javascript: のURLになっている属性（href など）を、属性ごと消す
+ * - `<a>` と `<area>` の href を消す。HTML の `<a>` は `<span>` に変える（リンクの文字は残す）
+ * - 値が javascript: のURLになっている属性（src など）を、属性ごと消す
  * - body の末尾に、ノートの高さを詳細画面に知らせる `<script src>` を1つ足す
  */
 export function prepareNoteHtml(html: string): string {
@@ -152,10 +167,15 @@ export function prepareNoteHtml(html: string): string {
         lower.startsWith("on") ||
         REMOVED_ATTRIBUTES.has(lower) ||
         (lower === "name" && NAME_REMOVED_TAGS.has(tagName)) ||
+        (lower === "href" && LINK_TAGS.has(tagName)) ||
         (URL_ATTRIBUTES.has(lower) && isJavaScriptUrl(el.attribs[name]))
       ) {
         $(el).removeAttr(name);
       }
+    }
+    // SVG の <a> は <span> にすると表示が崩れるので、HTML の <a> だけを変える
+    if (tagName === "a" && el.namespace === HTML_NAMESPACE) {
+      el.name = LINK_REPLACEMENT_TAG;
     }
   });
 

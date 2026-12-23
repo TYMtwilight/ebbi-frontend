@@ -40,7 +40,7 @@ const JSONP_PLUGIN_SRC = `https://cdnjs.cloudflare.com${PRISM_DIR}/plugins/jsonp
 const NOTE_HEIGHT_SRC = "/note-height.js";
 
 // 最初の describe で使う、本物のノートに近い形のHTML。
-// 残るもの（Prism、ふつうのリンク）と消えるもの（ほかの <script>、on〜、javascript: のリンク）を、わざと混ぜている。
+// 残るもの（Prism、リンクの文字）と消えるもの（ほかの <script>、on〜、リンクの href）を、わざと混ぜている。
 // - Prism の core だけ head に置き、元の場所に残ることを確かめる
 // - 最後の src のない <script> は、本物のノートにある Prism の設定と同じもの
 const HTML = `<!DOCTYPE html>
@@ -56,7 +56,6 @@ const HTML = `<!DOCTYPE html>
 <img src="a.png" alt="画像" onerror="alert(1)" OnClick="alert(1)">
 <a id="normal" href="https://example.com/">ふつうのリンク</a>
 <a id="plain-js" href="javascript:alert(1)">危ないリンク</a>
-<a id="disguised-js" href=" JaVa&#9;Script:alert(1)">書き方を変えた危ないリンク</a>
 <script src="${PRISM_AUTOLOADER_SRC}"></script>
 <script src="${PRISM_LINE_NUMBERS_SRC}"></script>
 <script src="${OTHER_CDN_SRC}"></script>
@@ -132,7 +131,7 @@ describe("prepareNoteHtml（本物のノートに近いHTML）", () => {
     });
   });
 
-  describe("on〜 属性と javascript: のリンクの扱い", () => {
+  describe("on〜 属性とリンクの扱い", () => {
     // OnClick のような大文字の属性名は、HTML を読み込んだ時点で小文字（onclick）になる
     it("on〜 の属性は、大文字で書いてあっても外す", () => {
       expect($("body").attr("onload")).toBeUndefined();
@@ -146,15 +145,19 @@ describe("prepareNoteHtml（本物のノートに近いHTML）", () => {
       expect($("img").attr("alt")).toBe("画像");
     });
 
-    it("javascript: のリンクは、空白・タブ・大文字で書き方を変えていても、<a> は残して href だけ外す", () => {
-      expect($("#plain-js")).toHaveLength(1);
-      expect($("#plain-js").attr("href")).toBeUndefined();
-      expect($("#disguised-js")).toHaveLength(1);
-      expect($("#disguised-js").attr("href")).toBeUndefined();
-    });
-
-    it("ふつうのリンクの href は残す", () => {
-      expect($("#normal").attr("href")).toBe("https://example.com/");
+    // クリックすると iframe の中が別のページに切り替わり、ノートが見えなくなるため。
+    // <a> のままだと、ノートの CSS でリンクの見た目が残るので、<span> にする
+    it("リンクは、javascript: のものもふつうのものも、href のない <span> になり、文字は残る", () => {
+      expect($("a")).toHaveLength(0);
+      for (const [id, text] of [
+        ["normal", "ふつうのリンク"],
+        ["plain-js", "危ないリンク"],
+      ]) {
+        const span = $(`span#${id}`);
+        expect(span).toHaveLength(1);
+        expect(span.attr("href")).toBeUndefined();
+        expect(span.text()).toBe(text);
+      }
     });
   });
 
@@ -243,9 +246,12 @@ describe("prepareNoteHtml（<script> を探すだけでは防げない書き方�
     expect($("style").attr("onload")).toBeUndefined();
   });
 
-  it("src / action / formaction / xlink:href の javascript: も外し、タグとふつうのURLは残す", () => {
+  // ブラウザは URL の先頭の空白やタブを飛ばし、大文字と小文字も区別しないので、
+  // " JaVa<タブ>Script:" も javascript: として動く。2つ目の img でそれを確かめる
+  it("src / action / formaction / xlink:href の javascript: も、書き方を変えていても外し、タグとふつうのURLは残す", () => {
     const html = prepareNoteHtml(
       `<img src="javascript:alert(1)">` +
+        `<img src=" JaVa&#9;Script:alert(1)">` +
         `<form action="javascript:alert(1)"><button formaction="javascript:alert(1)">送信</button></form>` +
         `<svg><a xlink:href="javascript:alert(1)"><text y="20">x</text></a></svg>` +
         `<form action="https://example.com/"></form>`,
@@ -256,8 +262,9 @@ describe("prepareNoteHtml（<script> を探すだけでは防げない書き方�
     // タグごと消したり、値を書き換えたりして javascript: をなくしたのではなく、
     // タグは残したまま、属性だけを外したことを確かめる
     const $ = cheerio.load(html);
-    expect($("img")).toHaveLength(1);
-    expect($("img").attr("src")).toBeUndefined();
+    expect($("img")).toHaveLength(2);
+    expect($("img").eq(0).attr("src")).toBeUndefined();
+    expect($("img").eq(1).attr("src")).toBeUndefined();
     expect($("form")).toHaveLength(2);
     expect($("form").eq(0).attr("action")).toBeUndefined();
     expect($("button")).toHaveLength(1);
@@ -266,6 +273,29 @@ describe("prepareNoteHtml（<script> を探すだけでは防げない書き方�
     // xlink:href は attribs の href に入っている
     expect($("svg a").get(0)?.attribs.href).toBeUndefined();
     expect($("form").eq(1).attr("action")).toBe("https://example.com/");
+  });
+
+  // 本物のノートには、ほかのノートへの相対リンクもある。
+  // srcdoc の iframe では、相対リンクもページ内の #… へのリンクも、親の画面のURLを基準にする。
+  // そのため押すと、iframe の中にアプリの別のページや親の画面そのものが開いてしまう。
+  // SVG の <a> は <span> にすると表示が崩れるので、<a> のまま href だけを外す
+  it("相対リンク・ページ内リンクは <span> になり、<area> と SVG の <a> は href だけを外す。どれも文字は残る", () => {
+    const html = prepareNoteHtml(
+      `<a id="relative" href="other-note.html">ほかのノート</a>` +
+        `<a id="hash" href="#section">見出しへ</a>` +
+        `<map name="m"><area id="area" href="https://example.com/" alt="領域"></map>` +
+        `<svg><a xlink:href="https://example.com/"><text y="20">x</text></a></svg>` +
+        `<svg><a href="https://example.com/"><text y="20">y</text></a></svg>`,
+    );
+    // xlink:href は attr("xlink:href") では確かめられないので、書き出したHTMLにURLが残っていないことで確かめる
+    expect(html).not.toContain("example.com");
+    const $ = cheerio.load(html);
+    expect($("[href]")).toHaveLength(0);
+    expect($("span#relative").text()).toBe("ほかのノート");
+    expect($("span#hash").text()).toBe("見出しへ");
+    expect($("#area")).toHaveLength(1);
+    expect($("svg a")).toHaveLength(2);
+    expect($("svg text").text()).toBe("xy");
   });
 
   // <base href="…"> は、ページの中の相対URLの起点を変える。
