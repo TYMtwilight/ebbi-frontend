@@ -9,7 +9,7 @@ type HeaderProps = {
 
 export default function Header({ children }: HeaderProps) {
   return (
-    <header className="flex h-14 w-full items-center justify-between px-4">
+    <header className="max-w-page mx-auto flex h-14 w-full items-center justify-between px-4">
       <Link
         href="/"
         aria-label="ebbi ホーム"

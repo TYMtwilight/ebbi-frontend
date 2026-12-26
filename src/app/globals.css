@@ -5,6 +5,11 @@
   --foreground: #171717;
 }
 
+@theme {
+  /* 本文とヘッダーの最大幅。左右の余白を含む */
+  --container-page: 780px;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
