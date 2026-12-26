@@ -1,4 +1,3 @@
-// render・screen・getByRole・getAttribute・afterEach・cleanup の説明は、Header.test.tsx のコメントにある
 import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import HeaderIconLink from "@/components/HeaderIconLink";
