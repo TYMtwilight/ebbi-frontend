@@ -45,7 +45,7 @@ export default function Button({
       disabled={disabled}
       // border-transparent：背景色が消えるハイコントラスト表示でだけ、枠が見える
       // enabled:active：押せないときは、押しても色を変えない
-      className={`min-h-11 w-full rounded-lg border border-transparent px-6 py-2 font-bold text-white transition-[background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 enabled:active:bg-amber-800 disabled:border-green-700 disabled:bg-transparent disabled:text-green-700 ${isSending ? "bg-amber-800" : "bg-amber-600"}`}
+      className={`min-h-11 w-full rounded-lg border border-transparent px-6 py-2 font-bold text-white transition-[background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 enabled:active:bg-amber-800 disabled:border-green-700 disabled:bg-transparent disabled:text-green-700 dark:disabled:border-green-500 dark:disabled:text-green-500 ${isSending ? "bg-amber-800" : "bg-amber-600"}`}
     >
       {isSending ? "送信中..." : children}
     </button>
