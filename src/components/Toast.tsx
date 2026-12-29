@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 const VISIBLE_DURATION_MS = 5000;
 
 type ToastProps = {
-  // 空文字のあいだは、何も表示しない。最後に消した文字と同じ文字を渡しても、表示しない
-  // もう一度出すときは、messageを空に戻すのと同時にkeyを変え、そのあとで文字を入れる
+  // 空文字のあいだは、何も表示しない
+  // 同じ文字をもう一度出すときは、いったん空に戻して画面に反映されてから、文字を入れる
   message: string;
 };
 
@@ -25,8 +25,12 @@ export default function Toast({ message }: ToastProps) {
       () => setClosedMessage(message),
       VISIBLE_DURATION_MS,
     );
-    // 途中で画面から外れたときは、タイマーを止める
-    return () => clearTimeout(timerId);
+    // 画面から外れたときと、messageが変わったときは、前のタイマーを止める
+    // 消した文字も忘れて、同じ文字をもう一度出せるようにする
+    return () => {
+      clearTimeout(timerId);
+      setClosedMessage("");
+    };
   }, [message]);
 
   return (
