@@ -35,7 +35,7 @@ export default function ConfirmDialog({
     const dialog = dialogRef.current;
     if (!isOpen || !dialog) return;
 
-    // open属性ではなくshowModal()で開くと、後ろの画面を操作できなくなる
+    // showModal()で開くと、開いている間は後ろのボタンなどを押せなくなる
     dialog.showModal();
     // isOpenがfalseになったときと、画面から外れたときに閉じる
     return () => dialog.close();
