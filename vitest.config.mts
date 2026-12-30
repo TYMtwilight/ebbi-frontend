@@ -11,6 +11,7 @@ export default defineConfig({
     env: { TZ: "Asia/Tokyo" },
     include: ["__tests__/**/*.test.{ts,tsx}"],
     // Buttonは、処理の失敗をそのまま外へ流す。失敗を試すテストのエラーだけを無視する
+    // 全部のテストに効くので、ほかのテストではこの文を使わない
     onUnhandledError(error) {
       if (error.message === "テスト用の失敗") return false;
     },

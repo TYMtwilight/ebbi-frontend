@@ -23,10 +23,11 @@ describe("Button", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("処理が終わるまで「送信中...」と表示し、終わると元の文字に戻る", async () => {
+  it("処理が終わるまで「送信中...」と表示し、終わると元の文字に戻って、もう一度押せる", async () => {
     // resolve()を呼ぶまで終わらない処理を用意する
     const { promise, resolve } = Promise.withResolvers<void>();
-    render(<Button onClick={() => promise}>復習した！</Button>);
+    const onClick = vi.fn(() => promise);
+    render(<Button onClick={onClick}>復習した！</Button>);
     const button = screen.getByRole("button");
 
     fireEvent.click(button);
@@ -34,6 +35,12 @@ describe("Button", () => {
 
     await act(async () => resolve());
     expect(button.textContent).toBe("復習した！");
+
+    // 文字が戻っても押せないことがあるので、もう一度押せることも確かめる
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
   it("送信中にもう一度押しても、処理は呼ばれない", async () => {
