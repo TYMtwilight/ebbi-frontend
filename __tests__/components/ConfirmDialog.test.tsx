@@ -77,6 +77,23 @@ describe("ConfirmDialog", () => {
     expect(getDialog().open).toBe(true);
   });
 
+  it("開いたまま表示し直しても、開き直さない", () => {
+    const { rerender } = render(createDialog());
+
+    rerender(createDialog());
+
+    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+    expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
+  });
+
+  it("メッセージが、ダイアログの名前になる", () => {
+    render(createDialog());
+
+    expect(
+      screen.getByRole("dialog", { name: "リセットしますか？" }),
+    ).toBeTruthy();
+  });
+
   it("開いたまま画面から外れると、閉じる処理が呼ばれる", () => {
     const { unmount } = render(createDialog());
     expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
