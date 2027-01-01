@@ -19,7 +19,7 @@ Ebbi：tech-notesのHTMLノートを、忘却曲線に沿って復習するア�
 src/
   app/         画面（URLと対応。例：app/notes/[id]/page.tsx）
   components/  部品（ボタン、バッジ、トースト、ダイアログ、ヘッダー）
-  contexts/    完了状態の共有（React Context）。まだない。38-02で作る
+  contexts/    完了状態の共有（React Context）
   lib/         データ取得関数（notes.ts に1ファイルでまとめる）、日付の関数（date.ts）
   mocks/       ダミーデータ（6つのAPIの応答データ）。来期は削除する
   types/       型（データの形）。1ファイルに型1つ、ファイル名＝型名
