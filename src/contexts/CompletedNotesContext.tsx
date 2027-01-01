@@ -6,10 +6,10 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 type CompletedNotes = {
   // ノートを完了にする
-  completeNote: (id: string) => void;
+  completeNote: (id: number) => void;
   // このアプリを開いてから、そのノートを完了にしたか調べる
   // ダミーデータで初めから完了のノートは、falseになる
-  isCompleted: (id: string) => boolean;
+  isCompleted: (id: number) => boolean;
 };
 
 // Providerの外では、nullになる
@@ -22,17 +22,17 @@ type CompletedNotesProviderProps = {
 export function CompletedNotesProvider({
   children,
 }: CompletedNotesProviderProps) {
-  const [completedIds, setCompletedIds] = useState<ReadonlySet<string>>(
+  const [completedIds, setCompletedIds] = useState<ReadonlySet<number>>(
     new Set(),
   );
 
-  function completeNote(id: string) {
+  function completeNote(id: number) {
     // Reactは、Setが別のものに替わったときだけ画面を描き直す
     // そのため、元のSetに足さず、新しいSetを作って入れ替える
     setCompletedIds((previousIds) => new Set([...previousIds, id]));
   }
 
-  function isCompleted(id: string) {
+  function isCompleted(id: number) {
     return completedIds.has(id);
   }
 
